@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Impossible Tic-Tac-Toe</title>
+    <style>
+        body {
+            background-color: #121212;
+            color: #ffffff;
+            font-family: 'Courier New', Courier, monospace;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100vh;
+            margin: 0;
+        }
+        h1 {
+            color: #ff3333;
+            text-transform: uppercase;
+        }
+        .board {
+            display: grid;
+            grid-template-columns: repeat(3, 100px);
+            grid-template-rows: repeat(3, 100px);
+            gap: 5px;
+            background-color: #444;
+            padding: 5px;
+            border-radius: 10px;
+        }
+        .cell {
+            background-color: #222;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 3rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: background-color 0.3s;
+        }
+        .cell:hover {
+            background-color: #333;
+        }
+        .cell.X { color: #00ccff; }
+        .cell.O { color: #ff3333; }
+        #status {
+            margin-top: 20px;
+            font-size: 1.5rem;
+            height: 30px;
+        }
+        button {
+            margin-top: 20px;
+            padding: 10px 20px;
+            font-size: 1.2rem;
+            background-color: #ff3333;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-family: 'Courier New', Courier, monospace;
+            font-weight: bold;
+        }
+        button:hover { background-color: #cc0000; }
+    </style>
+</head>
+<body>
+
+    <h1>Impossible AI</h1>
+    <div class="board" id="board">
+        <div class="cell" onclick="humanPlay(0)"></div>
+        <div class="cell" onclick="humanPlay(1)"></div>
+        <div class="cell" onclick="humanPlay(2)"></div>
+        <div class="cell" onclick="humanPlay(3)"></div>
+        <div class="cell" onclick="humanPlay(4)"></div>
+        <div class="cell" onclick="humanPlay(5)"></div>
+        <div class="cell" onclick="humanPlay(6)"></div>
+        <div class="cell" onclick="humanPlay(7)"></div>
+        <div class="cell" onclick="humanPlay(8)"></div>
+    </div>
+    <div id="status">Your turn (X). Make your move.</div>
+    <button onclick="resetGame()">RESET SYSTEM</button>
+
+    <script>
+        let board = ['', '', '', '', '', '', '', '', ''];
+        let human = 'X';
+        let ai = 'O';
+        let gameOver = false;
+
+        const winCombos = [
+            [0, 1, 2], [3, 4, 5], [6, 7, 8], // Rows
+            [0, 3, 6], [1, 4, 7], [2, 5, 8], // Cols
+            [0, 4, 8], [2, 4, 6]             // Diagonals
+        ];
+
+        // The scoring system for the AI's predictions
+        let scores = {
+            'X': -10, // Human wins (AI hates this)
+            'O': 10,  // AI wins (AI loves this)
+            'tie': 0  // Draw
+        };
+
+        function checkWinner() {
+            for (let i = 0; i < winCombos.length; i++) {
+                let [a, b, c] = winCombos[i];
+                if (board[a] && board[a] === board[b] && board[a] === board[c]) {
+                    return board[a];
+                }
+            }
+            if (!board.includes('')) return 'tie';
+            return null;
+        }
+
+        function humanPlay(index) {
+            if (board[index] !== '' || gameOver) return;
+            
+            board[index] = human;
+            updateUI();
+            
+            let result = checkWinner();
+            if (result != null) {
+                endGame(result);
+                return;
+            }
+
+            document.getElementById('status').innerText = "AI is calculating...";
+            
+            // Short delay so the AI doesn't feel instantaneous 
+            setTimeout(() => {
+                aiPlay();
+            }, 300);
+        }
+
+        function aiPlay() {
+            let bestScore = -Infinity;
+            let move;
+            
+            // AI loops through all empty spots to test moves
+            for (let i = 0; i < 9; i++) {
+                if (board[i] === '') {
+                    board[i] = ai;
+                    let score = minimax(board, 0, false);
+                    board[i] = '';
+                    if (score > bestScore) {
+                        bestScore = score;
+                        move = i;
+                    }
+                }
+            }
+            
+            board[move] = ai;
+            updateUI();
+            
+            let result = checkWinner();
+            if (result != null) {
+                endGame(result);
+            } else {
+                document.getElementById('status').innerText = "Your turn (X).";
+            }
+        }
+
+        // The absolute core of the AI - The Minimax Algorithm
+        function minimax(board, depth, isMaximizing) {
+            let result = checkWinner();
+            if (result !== null) {
+                return scores[result];
+            }
+
+            if (isMaximizing) {
+                let bestScore = -Infinity;
+                for (let i = 0; i < 9; i++) {
+                    if (board[i] === '') {
+                        board[i] = ai;
+                        let score = minimax(board, depth + 1, false);
+                        board[i] = '';
+                        bestScore = Math.max(score, bestScore);
+                    }
+                }
+                return bestScore;
+            } else {
+                let bestScore = Infinity;
+                for (let i = 0; i < 9; i++) {
+                    if (board[i] === '') {
+                        board[i] = human;
+                        let score = minimax(board, depth + 1, true);
+                        board[i] = '';
+                        bestScore = Math.min(score, bestScore);
+                    }
+                }
+                return bestScore;
+            }
+        }
+
+        function updateUI() {
+            let cells = document.getElementsByClassName('cell');
+            for (let i = 0; i < 9; i++) {
+                cells[i].innerText = board[i];
+                cells[i].className = `cell ${board[i]}`;
+            }
+        }
+
+        function endGame(result) {
+            gameOver = true;
+            if (result === 'tie') {
+                document.getElementById('status').innerText = "Total Gridlock. Stalemate.";
+            } else if (result === ai) {
+                document.getElementById('status').innerText = "AI Wins! You have been crushed.";
+            } else {
+                document.getElementById('status').innerText = "SYSTEM ERROR: HUMAN WON?!";
+            }
+        }
+
+        function resetGame() {
+            board = ['', '', '', '', '', '', '', '', ''];
+            gameOver = false;
+            updateUI();
+            document.getElementById('status').innerText = "Your turn (X). Make your move.";
+        }
+    </script>
+</body>
+</html>
+
